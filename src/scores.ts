@@ -70,7 +70,7 @@ function jitter(id: string): number {
   return (total % 13) / 20;
 }
 
-export const COLORY_CATALOGUE = "https://colory.mooo.com/bba/catalogue";
+export const COLORY_CATALOGUE = "https://colory.dev/catalogue";
 export const ZAMFIT_HOME = "https://web.zamfit.kr/";
 
 /** 컬러리 공개 목록에 적힌 별점·리뷰 수. 후기 본문은 넣지 않습니다. */
