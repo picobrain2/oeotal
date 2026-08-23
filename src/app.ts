@@ -95,7 +95,7 @@ function footerHTML(): string {
     <footer class="site-footer">
       <div class="shell">
         <p>오어탈은 방탈출 테마를 검색하고 평점·리뷰를 남기는 웹사이트입니다.</p>
-        <p>제로월드, 키이스케이프, 서울이스케이프룸, 넥스트에디션, 지구별, 비밀의화원 등 공식 테마명을 모아 두었습니다. 예약은 각 매장 공식 페이지에서 확인하세요.</p>
+        <p>평점은 공개된 평가 분위기를 보고 정리한 편집 점수와, 여기서 남긴 리뷰 평균입니다. 다른 사이트 리뷰를 가져오지는 않습니다. 예약은 각 매장 공식 페이지에서 확인하세요.</p>
       </div>
     </footer>`;
 }
@@ -110,9 +110,9 @@ function cardHTML(hit: ThemeHit): string {
         <h3>${escapeHTML(theme.title)}${theme.newTheme ? `<span class="pill new">신규</span>` : ""}</h3>
         <p class="card-place">${escapeHTML(cafe.brand)} · ${escapeHTML(regionName(cafe.region))}</p>
         <div class="card-meta">
-          ${rating ? `<span class="score">★ ${scoreText(rating)}</span>` : `<span>리뷰 없음</span>`}
+          ${rating ? `<span class="score">★ ${scoreText(rating)}</span>` : `<span>평점 없음</span>`}
           <span class="card-genre">${theme.genres.map(genreName).join(" · ")}</span>
-          ${reviewCount ? `<span class="card-reviews">리뷰 ${reviewCount}</span>` : ""}
+          ${reviewCount ? `<span class="card-reviews">리뷰 ${reviewCount}</span>` : `<span class="card-reviews">편집</span>`}
         </div>
       </div>
     </a>`;
@@ -251,7 +251,8 @@ function themeHTML(id: string): string {
             ${meta.map((item) => `<span class="pill">${escapeHTML(String(item))}</span>`).join("")}
           </div>
           <div class="ratings">
-            ${stats.reviewCount ? `<div class="badge"><small>오어탈</small><b>${scoreText(stats.rating)}</b><small>${stats.reviewCount}개 리뷰</small></div>` : `<div class="badge"><small>오어탈</small><b>-</b><small>리뷰 없음</small></div>`}
+            <div class="badge"><small>편집 평점</small><b>${scoreText(stats.editorScore)}</b><small>오어탈</small></div>
+            ${stats.reviewCount ? `<div class="badge"><small>리뷰 평균</small><b>${scoreText(stats.rating)}</b><small>${stats.reviewCount}개</small></div>` : `<div class="badge"><small>리뷰 평균</small><b>-</b><small>아직 없음</small></div>`}
             <div class="badge"><small>난이도</small><b>${theme.difficulty}/10</b><small>카탈로그</small></div>
             <div class="badge"><small>공포도</small><b>${theme.horror}/10</b></div>
           </div>

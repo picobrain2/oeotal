@@ -259,7 +259,7 @@ h1 { margin: 0 0 10px; font-size: 40px; letter-spacing: -0.04em; }
   .card-body h3 { font-size: 13px; }
   .card-place { font-size: 11px; }
   .card-meta { gap: 6px; font-size: 11px; }
-  .card-genre, .card-reviews { display: none; }
+  .card-genre { display: none; }
   .detail-grid {
     grid-template-columns: 104px 1fr;
     gap: 14px;

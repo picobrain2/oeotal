@@ -56,6 +56,7 @@ export interface Theme {
   synopsis: string;
   featured?: boolean;
   newTheme?: boolean;
+  editorScore: number;
 }
 
 export interface Review {
@@ -76,6 +77,7 @@ export interface ThemeHit {
   cafe: Cafe;
   rating: number;
   reviewCount: number;
+  editorScore: number;
 }
 
 export const REGIONS: Region[] = [

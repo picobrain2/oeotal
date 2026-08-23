@@ -1,3 +1,4 @@
+import { editorScoreFor } from "./scores";
 import type { Cafe, Review, Theme } from "./types";
 
 export const CAFES: Cafe[] = [
@@ -63,8 +64,8 @@ export const CAFES: Cafe[] = [
   { id: "roomsa-gangnam", name: "룸즈에이 강남점", brand: "룸즈에이", region: "gangnam", address: "서울 강남구 테헤란로4길 35", mapQuery: "룸즈에이 강남점", homepage: "https://roomsa.co.kr/" },
 ];
 
-function theme(input: Omit<Theme, "horror" | "activity" | "minPlayers" | "maxPlayers" | "durationMin" | "difficulty" | "synopsis"> & Partial<Theme> & { synopsis: string }): Theme {
-  return {
+function theme(input: Omit<Theme, "horror" | "activity" | "minPlayers" | "maxPlayers" | "durationMin" | "difficulty" | "synopsis" | "editorScore"> & Partial<Theme> & { synopsis: string }): Theme {
+  const next = {
     difficulty: 6,
     horror: 3,
     activity: 3,
@@ -72,6 +73,10 @@ function theme(input: Omit<Theme, "horror" | "activity" | "minPlayers" | "maxPla
     maxPlayers: 5,
     durationMin: 60,
     ...input,
+  };
+  return {
+    ...next,
+    editorScore: input.editorScore ?? editorScoreFor(next),
   };
 }
 
@@ -333,10 +338,36 @@ export function cafeById(id: string): Cafe | undefined {
 
 export const SEED_REVIEWS: Review[] = [
   { id: "seed-zero-1", themeID: "zero", author: "미로", rating: 10, escaped: true, feltDifficulty: 8, content: "연출이 방을 잡아먹는다. 나오고 나서도 한동안 말이 안 나왔다.", createdAt: Date.parse("2026-03-12T14:00:00+09:00"), likes: 24, local: false },
+  { id: "seed-zero-2", themeID: "zero", author: "야간", rating: 9, escaped: true, feltDifficulty: 9, content: "120분이 짧게 느껴진다. 공포를 고를 때 기준으로 삼는다.", createdAt: Date.parse("2026-05-02T21:10:00+09:00"), likes: 11, local: false },
   { id: "seed-alive-1", themeID: "alive", author: "맥박", rating: 9, escaped: true, feltDifficulty: 7, content: "홍대 ALIVE는 상황 압박이 먼저 온다. 제로월드 스릴러를 고를 때 자주 찾는다.", createdAt: Date.parse("2026-06-08T19:20:00+09:00"), likes: 10, local: false },
+  { id: "seed-ring-1", themeID: "ring", author: "화면", rating: 9, escaped: true, feltDifficulty: 6, content: "링은 익숙한 이야기인데 방 안 리듬이 따로 있다.", createdAt: Date.parse("2026-02-18T20:00:00+09:00"), likes: 8, local: false },
+  { id: "seed-forest-1", themeID: "forest", author: "이정표", rating: 9, escaped: true, feltDifficulty: 7, content: "포레스트는 길을 잃는 연출이 먼저다. 장치보다 분위기를 본다.", createdAt: Date.parse("2026-04-11T18:30:00+09:00"), likes: 7, local: false },
+  { id: "seed-hotel-1", themeID: "zero-hotel-l", author: "체크인", rating: 9, escaped: true, feltDifficulty: 7, content: "제로호텔L은 호텔 컨셉이 끝까지 간다. 강남에서 자주 고른다.", createdAt: Date.parse("2026-03-28T16:40:00+09:00"), likes: 9, local: false },
   { id: "seed-osiris-1", themeID: "osiris", author: "심판", rating: 9, escaped: true, feltDifficulty: 8, content: "오시리스는 서울이스케이프룸 홍대다. 세계관이 먼저 잡히고 장치는 따라온다.", createdAt: Date.parse("2026-07-14T16:40:00+09:00"), likes: 8, local: false },
+  { id: "seed-chundan-1", themeID: "chundan", author: "꽃잎", rating: 9, escaped: true, feltDifficulty: 6, content: "춘단화는 대구 감성. 설명이 적어도 장면이 남는다.", createdAt: Date.parse("2026-06-22T15:00:00+09:00"), likes: 6, local: false },
   { id: "seed-ppirit-1", themeID: "ppirit", author: "신호", rating: 9, escaped: true, feltDifficulty: 6, content: "삐릿-뽀는 홍대 키이스케이프 대표작. SF 좋아하는 팀이면 추천한다.", createdAt: Date.parse("2026-04-02T18:00:00+09:00"), likes: 12, local: false },
   { id: "seed-wanna-1", themeID: "wanna-go-home", author: "귀환", rating: 10, escaped: true, feltDifficulty: 7, content: "WANNA GO HOME은 우주라이크에서 자주 회자되는 테마다. 연출 밀도가 높다.", createdAt: Date.parse("2026-05-20T17:10:00+09:00"), likes: 18, local: false },
+  { id: "seed-us-1", themeID: "us", author: "우리", rating: 9, escaped: true, feltDifficulty: 6, content: "US는 같은 방을 다른 시간으로 지나간다. 우주라이크 연방으로 좋다.", createdAt: Date.parse("2026-05-21T19:00:00+09:00"), likes: 14, local: false },
+  { id: "seed-angelio-1", themeID: "angelio", author: "날개", rating: 9, escaped: true, feltDifficulty: 6, content: "엔제리오는 더오름. 세트와 이야기가 같이 올라간다.", createdAt: Date.parse("2026-04-19T14:20:00+09:00"), likes: 13, local: false },
+  { id: "seed-gobaek-1", themeID: "gobaek", author: "약속", rating: 9, escaped: false, feltDifficulty: 8, content: "고백은 활동성이 높다. 체력 되는 팀과 가는 편이 맞다.", createdAt: Date.parse("2026-03-03T20:10:00+09:00"), likes: 9, local: false },
+  { id: "seed-eddy-1", themeID: "film-eddy", author: "컷", rating: 9, escaped: true, feltDifficulty: 6, content: "FILM BY EDDY는 메모리컴퍼니에서 먼저 고른다. 장면이 또렷하다.", createdAt: Date.parse("2026-02-09T13:00:00+09:00"), likes: 15, local: false },
+  { id: "seed-bob-1", themeID: "film-bob", author: "렌즈", rating: 9, escaped: true, feltDifficulty: 7, content: "밥의 카메라는 추리가 더 많다. 에디 다음에 이어 하기 좋다.", createdAt: Date.parse("2026-02-09T21:40:00+09:00"), likes: 8, local: false },
   { id: "seed-mango-1", themeID: "fresh-mango", author: "망고", rating: 8, escaped: true, feltDifficulty: 3, content: "후레쉬망고는 비밀의화원 리버타운. 초보 데이트 코스로 무난하다.", createdAt: Date.parse("2026-01-08T18:00:00+09:00"), likes: 9, local: false },
   { id: "seed-amon-1", themeID: "amon", author: "새벽", rating: 9, escaped: true, feltDifficulty: 6, content: "아몬은 지구별 홍대어드벤처. 세계관을 좋아하는 사람에게 맞다.", createdAt: Date.parse("2026-08-03T14:00:00+09:00"), likes: 7, local: false },
+  { id: "seed-spring-1", themeID: "again-spring", author: "계절", rating: 9, escaped: true, feltDifficulty: 5, content: "다시봄은 건대1호점 드라마. 장치보다 호흡이 먼저다.", createdAt: Date.parse("2026-01-22T17:30:00+09:00"), likes: 11, local: false },
+  { id: "seed-fairytale-1", themeID: "fairytale", author: "수비", rating: 9, escaped: true, feltDifficulty: 7, content: "동화나라 수비대는 역할을 나눠야 한다. 80분이 짧게 느껴진다.", createdAt: Date.parse("2026-02-14T16:00:00+09:00"), likes: 10, local: false },
+  { id: "seed-serendipity-1", themeID: "serendipity", author: "우연", rating: 9, escaped: true, feltDifficulty: 7, content: "세렌디피티는 보네르관 한 방. 규모가 먼저 기억난다.", createdAt: Date.parse("2026-03-30T15:20:00+09:00"), likes: 16, local: false },
+  { id: "seed-bloom-1", themeID: "dungeon-101", author: "꽃", rating: 9, escaped: true, feltDifficulty: 6, content: "화생설화는 던전101에서 입문으로 자주 고른다.", createdAt: Date.parse("2026-04-08T18:50:00+09:00"), likes: 8, local: false },
+  { id: "seed-gyeong-1", themeID: "gyeongseong", author: "경성", rating: 10, escaped: true, feltDifficulty: 8, content: "경성 연쇄실종사건은 추리 밀도가 높다. 힌트를 아껴 쓰는 팀에게 맞다.", createdAt: Date.parse("2026-05-11T19:40:00+09:00"), likes: 17, local: false },
+  { id: "seed-e-1", themeID: "and-i-met-e", author: "만남", rating: 9, escaped: true, feltDifficulty: 6, content: "And I met E는 홍대던전Ⅲ. 세계관이 남는다.", createdAt: Date.parse("2026-06-01T14:10:00+09:00"), likes: 9, local: false },
+  { id: "seed-delete-1", themeID: "delete", author: "삭제", rating: 9, escaped: true, feltDifficulty: 8, content: "DELETE는 노원 프리미엄. 연출이 문제보다 먼저 온다.", createdAt: Date.parse("2026-07-03T20:00:00+09:00"), likes: 12, local: false },
+  { id: "seed-jack-1", themeID: "jack-show", author: "무대", rating: 9, escaped: true, feltDifficulty: 5, content: "Jack in the Show는 방탈출보다 극에 가깝다. 몰입할 팀과 간다.", createdAt: Date.parse("2026-06-18T18:20:00+09:00"), likes: 11, local: false },
+  { id: "seed-silent-1", themeID: "silent", author: "보안관", rating: 9, escaped: true, feltDifficulty: 6, content: "SILENT는 홍대 포인트나인. 배우 연출이 있어서 장난치면 깨진다.", createdAt: Date.parse("2026-05-27T21:00:00+09:00"), likes: 8, local: false },
+  { id: "seed-marsy-1", themeID: "dear-marsy", author: "편지", rating: 9, escaped: true, feltDifficulty: 8, content: "Dear Marsy는 솔버 2호점. 추리 좋아하는 팀이면 맞다.", createdAt: Date.parse("2026-04-26T16:30:00+09:00"), likes: 7, local: false },
+  { id: "seed-toilet-1", themeID: "hallway-toilet", author: "복도", rating: 8, escaped: false, feltDifficulty: 8, content: "이층 화장실은 공포가 먼저다. 초보와는 안 맞는다.", createdAt: Date.parse("2026-03-16T22:10:00+09:00"), likes: 6, local: false },
+  { id: "seed-ep1-1", themeID: "ep1-stopped", author: "영주", rating: 9, escaped: true, feltDifficulty: 6, content: "시간이 멈춘 마을은 1인부터 된다. 강남 포인트나인 입문으로 좋다.", createdAt: Date.parse("2026-02-02T12:40:00+09:00"), likes: 10, local: false },
+  { id: "seed-leto-1", themeID: "leto", author: "성수", rating: 9, escaped: true, feltDifficulty: 7, content: "호텔 레토는 체크아웃이 안 되는 느낌이 끝까지 간다.", createdAt: Date.parse("2026-07-21T17:00:00+09:00"), likes: 9, local: false },
+  { id: "seed-short-1", themeID: "shortfilm", author: "장면", rating: 9, escaped: true, feltDifficulty: 7, content: "단편선은 이은 순서에 따라 엔딩이 갈린다. 한 번 더 하고 싶다.", createdAt: Date.parse("2026-01-30T19:20:00+09:00"), likes: 13, local: false },
+  { id: "seed-corea-1", themeID: "corea-a", author: "왕국", rating: 8, escaped: true, feltDifficulty: 8, content: "꼬레아 우라 A는 홍대 코드케이 프리미엄. 볼륨이 크다.", createdAt: Date.parse("2026-03-09T15:50:00+09:00"), likes: 5, local: false },
+  { id: "seed-noexit-1", themeID: "noexit", author: "출구", rating: 8, escaped: true, feltDifficulty: 7, content: "NOEXIT는 노바홍대. 새로운 매장 느낌으로 골랐다.", createdAt: Date.parse("2026-08-10T18:00:00+09:00"), likes: 4, local: false },
 ];

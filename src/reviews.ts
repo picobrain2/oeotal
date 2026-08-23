@@ -1,4 +1,4 @@
-import { SEED_REVIEWS } from "./catalog";
+import { SEED_REVIEWS, THEMES } from "./catalog";
 import type { Review } from "./types";
 
 const STORAGE_KEY = "oeotal.reviews.v1";
@@ -45,9 +45,10 @@ export function deleteReview(id: string): void {
   saveLocal(loadLocal().filter((item) => item.id !== id));
 }
 
-export function themeStats(themeID: string): { rating: number; reviewCount: number } {
+export function themeStats(themeID: string): { rating: number; reviewCount: number; editorScore: number } {
+  const editorScore = THEMES.find((item) => item.id === themeID)?.editorScore ?? 0;
   const reviews = reviewsForTheme(themeID);
-  if (!reviews.length) return { rating: 0, reviewCount: 0 };
+  if (!reviews.length) return { rating: editorScore, reviewCount: 0, editorScore };
   const rating = reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length;
-  return { rating, reviewCount: reviews.length };
+  return { rating, reviewCount: reviews.length, editorScore };
 }
