@@ -28,10 +28,31 @@ export function allHits(): ThemeHit[] {
   }).filter((item): item is ThemeHit => Boolean(item));
 }
 
+const BRAND_ALIASES: Record<string, string[]> = {
+  제로월드: ["제로 월드", "ZERO WORLD", "zeroworld"],
+  키이스케이프: ["KEY ESCAPE", "keyescape"],
+  서울이스케이프룸: ["seoul-escape", "서울 이스케이프"],
+  넥스트에디션: ["nextedition", "넥다"],
+  지구별방탈출: ["지구별"],
+  비밀의화원: ["secretgarden", "비화"],
+  비트포비아: ["던전101", "xdungeon", "비트 포비아"],
+  마스터키: ["master-key", "masterkey", "MASTER KEY"],
+  포인트나인: ["point-nine", "pointnine"],
+  더메이즈: ["themaze", "THE MAZE"],
+  코드케이: ["CODE-K", "codek", "Code_K"],
+  솔버: ["SOLVER"],
+  "룸즈에이": ["Rooms A", "roomsa", "RoomSA"],
+  이스케이프시티: ["escapecity", "Escape City"],
+};
+
+function brandAliases(brand: string): string[] {
+  return BRAND_ALIASES[brand] ?? [];
+}
+
 function searchFields(theme: ThemeHit["theme"], cafe: ThemeHit["cafe"], filter: SearchFilter): string[] {
   const names = [theme.title, ...(theme.aliases ?? [])];
   const cafeFields = [cafe.name, regionName(cafe.region), cafe.address, cafe.region, "zerohongdae", "zerogangnam"];
-  const brandFields = [cafe.brand, "제로 월드", "ZERO WORLD", "zeroworld"];
+  const brandFields = [cafe.brand, ...brandAliases(cafe.brand)];
   if (filter === "theme") return names;
   if (filter === "cafe") return cafeFields;
   if (filter === "brand") return brandFields;

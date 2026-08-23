@@ -94,8 +94,8 @@ function footerHTML(): string {
   return `
     <footer class="site-footer">
       <div class="shell">
-        <p>오어탈은 제로월드 테마를 검색하고 평점·리뷰를 남기는 웹사이트입니다.</p>
-        <p>공식 테마 페이지가 비어 있어도 ALIVE, 오시리스 같은 테마를 여기서 찾을 수 있게 정리했습니다. 예약은 각 지점 공식 페이지에서 확인하세요.</p>
+        <p>오어탈은 방탈출 테마를 검색하고 평점·리뷰를 남기는 웹사이트입니다.</p>
+        <p>제로월드, 키이스케이프, 서울이스케이프룸, 넥스트에디션, 지구별, 비밀의화원 등 공식 테마명을 모아 두었습니다. 예약은 각 매장 공식 페이지에서 확인하세요.</p>
       </div>
     </footer>`;
 }
@@ -108,11 +108,11 @@ function cardHTML(hit: ThemeHit): string {
       <img alt="${escapeHTML(theme.title)}" src="${poster}" />
       <div class="card-body">
         <h3>${escapeHTML(theme.title)}${theme.newTheme ? `<span class="pill new">신규</span>` : ""}</h3>
-        <p>${escapeHTML(cafe.brand)} · ${escapeHTML(regionName(cafe.region))}</p>
+        <p class="card-place">${escapeHTML(cafe.brand)} · ${escapeHTML(regionName(cafe.region))}</p>
         <div class="card-meta">
           ${rating ? `<span class="score">★ ${scoreText(rating)}</span>` : `<span>리뷰 없음</span>`}
-          <span>${theme.genres.map(genreName).join(" · ")}</span>
-          ${reviewCount ? `<span>리뷰 ${reviewCount}</span>` : ""}
+          <span class="card-genre">${theme.genres.map(genreName).join(" · ")}</span>
+          ${reviewCount ? `<span class="card-reviews">리뷰 ${reviewCount}</span>` : ""}
         </div>
       </div>
     </a>`;
@@ -131,9 +131,9 @@ function homeHTML(): string {
       <div class="shell">
         <p class="eyebrow">방탈출 검색 · 평점 · 리뷰</p>
         <h1>오늘 어디 탈출할까</h1>
-        <p class="lede">제로월드 테마를 검색하고 난이도와 후기를 비교하세요. 홍대·강남·김포·롯데월드.</p>
+        <p class="lede">제로월드, 키이스케이프, 서울이스케이프룸, 넥스트에디션, 지구별까지 테마를 검색하세요.</p>
         <form class="hero-search" id="hero-search">
-          <input name="q" placeholder="예: ALIVE, 오시리스, 홍대" />
+          <input name="q" placeholder="예: 오시리스, 삐릿-뽀, 후레쉬망고, 홍대" />
           <button class="primary" type="submit">테마 찾기</button>
         </form>
         <div class="chip-row">
@@ -274,7 +274,7 @@ function themeHTML(id: string): string {
           <p>${escapeHTML(cafe.address)} · ${escapeHTML(regionName(cafe.region))}</p>
           <div class="actions">
             <a class="ghost" href="${cafe.homepage}" target="_blank" rel="noreferrer">공식 사이트</a>
-            <a class="ghost" href="${cafe.homepage.replace(/\/$/, "")}/reservation" target="_blank" rel="noreferrer">공식 예약</a>
+            <a class="ghost" href="${cafe.booking ?? cafe.homepage}" target="_blank" rel="noreferrer">공식 예약</a>
             <a class="ghost" href="${kakaoMapURL(cafe.mapQuery)}" target="_blank" rel="noreferrer">카카오맵</a>
           </div>
         </div>

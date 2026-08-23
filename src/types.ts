@@ -1,4 +1,21 @@
-export type RegionID = "gangnam" | "hongdae" | "gimpo" | "lotte";
+export type RegionID =
+  | "gangnam"
+  | "hongdae"
+  | "kondae"
+  | "jamsil"
+  | "bundang"
+  | "sinlim"
+  | "bucheon"
+  | "gimpo"
+  | "lotte"
+  | "busan"
+  | "daegu"
+  | "nowon"
+  | "yeongdeungpo"
+  | "sinchon"
+  | "daehakro"
+  | "jeonju"
+  | "everland";
 export type GenreID = "horror" | "mystery" | "drama" | "action" | "comic" | "sf" | "fantasy";
 export type SearchFilter = "all" | "theme" | "cafe" | "brand";
 
@@ -20,6 +37,7 @@ export interface Cafe {
   address: string;
   mapQuery: string;
   homepage: string;
+  booking?: string;
 }
 
 export interface Theme {
@@ -63,8 +81,21 @@ export interface ThemeHit {
 export const REGIONS: Region[] = [
   { id: "gangnam", name: "강남" },
   { id: "hongdae", name: "홍대" },
+  { id: "kondae", name: "건대" },
+  { id: "jamsil", name: "잠실" },
+  { id: "bundang", name: "분당" },
+  { id: "sinlim", name: "신림" },
+  { id: "bucheon", name: "부천" },
   { id: "gimpo", name: "김포" },
   { id: "lotte", name: "롯데월드" },
+  { id: "busan", name: "부산" },
+  { id: "daegu", name: "대구" },
+  { id: "nowon", name: "노원" },
+  { id: "yeongdeungpo", name: "영등포" },
+  { id: "sinchon", name: "신촌" },
+  { id: "daehakro", name: "대학로" },
+  { id: "jeonju", name: "전주" },
+  { id: "everland", name: "에버랜드" },
 ];
 
 export const GENRES: Genre[] = [
