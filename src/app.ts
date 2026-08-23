@@ -1,5 +1,5 @@
 import { posterURL } from "./poster";
-import { COLORY_CATALOGUE, ZAMFIT_HOME } from "./scores";
+import { COLORY_CATALOGUE, ZAMFIT_HOME, coloryThemeURL } from "./scores";
 import { addReview, deleteReview, reviewsForTheme, themeStats } from "./reviews";
 import { brandHits, cafeHits, featuredHits, hitForThemeID, hotHits, recommendHits, searchHits } from "./search";
 import {
@@ -230,6 +230,7 @@ function themeHTML(id: string): string {
   }
   const { theme, cafe } = hit;
   const stats = themeStats(theme.id);
+  const coloryHref = coloryThemeURL(theme.id);
   const reviews = reviewsForTheme(theme.id);
   const localAvg = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
   const sameCafe = cafeHits(cafe.id).filter((item) => item.theme.id !== theme.id);
@@ -254,7 +255,7 @@ function themeHTML(id: string): string {
             ${meta.map((item) => `<span class="pill">${escapeHTML(String(item))}</span>`).join("")}
           </div>
           <div class="ratings">
-            ${stats.coloryScore != null ? `<a class="badge" href="${COLORY_CATALOGUE}" target="_blank" rel="noreferrer"><small>컬러리</small><b>${scoreText(stats.coloryScore)}</b><small>${stats.coloryReviews ?? 0}개 리뷰</small></a>` : ""}
+            ${stats.coloryScore != null ? (coloryHref ? `<a class="badge" href="${coloryHref}" target="_blank" rel="noreferrer"><small>컬러리</small><b>${scoreText(stats.coloryScore)}</b><small>${stats.coloryReviews ?? 0}개 리뷰</small></a>` : `<div class="badge"><small>컬러리</small><b>${scoreText(stats.coloryScore)}</b><small>${stats.coloryReviews ?? 0}개 리뷰</small></div>`) : ""}
             <div class="badge"><small>편집 평점</small><b>${scoreText(stats.editorScore)}</b><small>오어탈</small></div>
             ${stats.reviewCount ? `<div class="badge"><small>오어탈 리뷰</small><b>${scoreText(localAvg)}</b><small>${stats.reviewCount}개</small></div>` : `<div class="badge"><small>오어탈 리뷰</small><b>-</b><small>아직 없음</small></div>`}
             <div class="badge"><small>난이도</small><b>${theme.difficulty}/10</b><small>카탈로그</small></div>
@@ -266,7 +267,7 @@ function themeHTML(id: string): string {
           <p class="links-inline">
             <a href="${hrefFor({ name: "search", q: cafe.brand })}">${escapeHTML(cafe.brand)} 더 보기</a>
             <a href="${hrefFor({ name: "search", q: cafe.name })}">${escapeHTML(cafe.name)}</a>
-            <a href="${COLORY_CATALOGUE}" target="_blank" rel="noreferrer">컬러리 목록</a>
+            ${coloryHref ? `<a href="${coloryHref}" target="_blank" rel="noreferrer">컬러리에서 보기</a>` : `<a href="${COLORY_CATALOGUE}" target="_blank" rel="noreferrer">컬러리 목록</a>`}
             <a href="${ZAMFIT_HOME}" target="_blank" rel="noreferrer">잼핏에서 찾기</a>
           </p>
         </div>
