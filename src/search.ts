@@ -1,6 +1,6 @@
 import { THEMES, cafeById } from "./catalog";
 import { themeStats } from "./reviews";
-import type { GenreID, RegionID, SearchFilter, ThemeHit } from "./types";
+import { regionName, type GenreID, type RegionID, type SearchFilter, type ThemeHit } from "./types";
 
 function compact(value: string): string {
   return value.toLowerCase().replace(/\s+/g, "");
@@ -28,20 +28,25 @@ export function allHits(): ThemeHit[] {
   }).filter((item): item is ThemeHit => Boolean(item));
 }
 
+function searchFields(theme: ThemeHit["theme"], cafe: ThemeHit["cafe"], filter: SearchFilter): string[] {
+  const names = [theme.title, ...(theme.aliases ?? [])];
+  const cafeFields = [cafe.name, regionName(cafe.region), cafe.address, cafe.region, "zerohongdae", "zerogangnam"];
+  const brandFields = [cafe.brand, "제로 월드", "ZERO WORLD", "zeroworld"];
+  if (filter === "theme") return names;
+  if (filter === "cafe") return cafeFields;
+  if (filter === "brand") return brandFields;
+  return [...names, ...cafeFields, ...brandFields];
+}
+
 export function searchHits(raw: string, filter: SearchFilter): ThemeHit[] {
   const query = raw.trim();
   const hits = allHits();
   if (!query) return [];
+  const tokens = query.split(/[\s,/]+/).map((item) => item.trim()).filter(Boolean);
 
   return hits.filter(({ theme, cafe }) => {
-    const title = includesQuery(theme.title, query);
-    const cafeName = includesQuery(cafe.name, query);
-    const brand = includesQuery(cafe.brand, query);
-    const area = includesQuery(cafe.address, query) || includesQuery(cafe.region, query);
-    if (filter === "theme") return title;
-    if (filter === "cafe") return cafeName || area;
-    if (filter === "brand") return brand;
-    return title || cafeName || brand || area;
+    const fields = searchFields(theme, cafe, filter);
+    return tokens.every((token) => fields.some((field) => includesQuery(field, token)));
   }).sort(compareHits);
 }
 

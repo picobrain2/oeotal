@@ -43,10 +43,6 @@ function kakaoMapURL(queryText: string): string {
   return `https://map.kakao.com/?q=${encodeURIComponent(queryText)}`;
 }
 
-function naverSearchURL(queryText: string): string {
-  return `https://search.naver.com/search.naver?query=${encodeURIComponent(queryText)}`;
-}
-
 function parseHash(): Page {
   const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
   const [head, ...rest] = raw.split("/").filter(Boolean);
@@ -87,7 +83,7 @@ function headerHTML(query: string): string {
           <a href="#/recommend" class="${page.name === "recommend" ? "on" : ""}">오늘 어디 탈출할까</a>
         </nav>
         <form class="header-search" id="header-search">
-          <input id="q" name="q" value="${escapeHTML(query)}" placeholder="테마 · 매장 · 브랜드 검색" />
+          <input id="q" name="q" value="${escapeHTML(query)}" placeholder="ALIVE, 오시리스, 홍대, 제로월드" />
           <button class="primary" type="submit">검색</button>
         </form>
       </div>
@@ -98,8 +94,8 @@ function footerHTML(): string {
   return `
     <footer class="site-footer">
       <div class="shell">
-        <p>오어탈은 방탈출 테마를 검색하고 평점·리뷰를 남기는 웹사이트입니다.</p>
-        <p>테마 정보는 직접 정리한 시드 카탈로그입니다. 폐관되거나 이전될 수 있어요. 예약은 매장에서 확인하세요.</p>
+        <p>오어탈은 제로월드 테마를 검색하고 평점·리뷰를 남기는 웹사이트입니다.</p>
+        <p>공식 테마 페이지가 비어 있어도 ALIVE, 오시리스 같은 테마를 여기서 찾을 수 있게 정리했습니다. 예약은 각 지점 공식 페이지에서 확인하세요.</p>
       </div>
     </footer>`;
 }
@@ -135,9 +131,9 @@ function homeHTML(): string {
       <div class="shell">
         <p class="eyebrow">방탈출 검색 · 평점 · 리뷰</p>
         <h1>오늘 어디 탈출할까</h1>
-        <p class="lede">테마 이름, 매장, 브랜드로 찾고 난이도와 후기를 비교하세요.</p>
+        <p class="lede">제로월드 테마를 검색하고 난이도와 후기를 비교하세요. 홍대·강남·김포·롯데월드.</p>
         <form class="hero-search" id="hero-search">
-          <input name="q" placeholder="예: 제로, 강남, 마스터키" />
+          <input name="q" placeholder="예: ALIVE, 오시리스, 홍대" />
           <button class="primary" type="submit">테마 찾기</button>
         </form>
         <div class="chip-row">
@@ -277,8 +273,9 @@ function themeHTML(id: string): string {
           <h2>어디서 탈출하나요</h2>
           <p>${escapeHTML(cafe.address)} · ${escapeHTML(regionName(cafe.region))}</p>
           <div class="actions">
+            <a class="ghost" href="${cafe.homepage}" target="_blank" rel="noreferrer">공식 사이트</a>
+            <a class="ghost" href="${cafe.homepage.replace(/\/$/, "")}/reservation" target="_blank" rel="noreferrer">공식 예약</a>
             <a class="ghost" href="${kakaoMapURL(cafe.mapQuery)}" target="_blank" rel="noreferrer">카카오맵</a>
-            <a class="ghost" href="${naverSearchURL(`${cafe.mapQuery} 예약`)}" target="_blank" rel="noreferrer">네이버에서 예약 검색</a>
           </div>
         </div>
         <div>

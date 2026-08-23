@@ -1,4 +1,4 @@
-export type RegionID = "gangnam" | "hongdae" | "kondae" | "sinchon" | "seongsu";
+export type RegionID = "gangnam" | "hongdae" | "gimpo" | "lotte";
 export type GenreID = "horror" | "mystery" | "drama" | "action" | "comic" | "sf" | "fantasy";
 export type SearchFilter = "all" | "theme" | "cafe" | "brand";
 
@@ -19,6 +19,7 @@ export interface Cafe {
   region: RegionID;
   address: string;
   mapQuery: string;
+  homepage: string;
 }
 
 export interface Theme {
@@ -33,6 +34,7 @@ export interface Theme {
   maxPlayers: number;
   durationMin: number;
   year?: number;
+  aliases?: string[];
   synopsis: string;
   featured?: boolean;
   newTheme?: boolean;
@@ -61,9 +63,8 @@ export interface ThemeHit {
 export const REGIONS: Region[] = [
   { id: "gangnam", name: "강남" },
   { id: "hongdae", name: "홍대" },
-  { id: "kondae", name: "건대" },
-  { id: "sinchon", name: "신촌" },
-  { id: "seongsu", name: "성수" },
+  { id: "gimpo", name: "김포" },
+  { id: "lotte", name: "롯데월드" },
 ];
 
 export const GENRES: Genre[] = [
