@@ -1,4 +1,4 @@
-import { editorScoreFor } from "./scores";
+import { coloryFor, editorScoreFor } from "./scores";
 import type { Cafe, Review, Theme } from "./types";
 
 export const CAFES: Cafe[] = [
@@ -74,9 +74,12 @@ function theme(input: Omit<Theme, "horror" | "activity" | "minPlayers" | "maxPla
     durationMin: 60,
     ...input,
   };
+  const colory = coloryFor(next.id);
   return {
     ...next,
     editorScore: input.editorScore ?? editorScoreFor(next),
+    coloryScore: input.coloryScore ?? colory?.score,
+    coloryReviews: input.coloryReviews ?? colory?.reviews,
   };
 }
 

@@ -45,10 +45,25 @@ export function deleteReview(id: string): void {
   saveLocal(loadLocal().filter((item) => item.id !== id));
 }
 
-export function themeStats(themeID: string): { rating: number; reviewCount: number; editorScore: number } {
-  const editorScore = THEMES.find((item) => item.id === themeID)?.editorScore ?? 0;
+export function themeStats(themeID: string): {
+  rating: number;
+  reviewCount: number;
+  editorScore: number;
+  coloryScore?: number;
+  coloryReviews?: number;
+} {
+  const theme = THEMES.find((item) => item.id === themeID);
+  const editorScore = theme?.editorScore ?? 0;
   const reviews = reviewsForTheme(themeID);
-  if (!reviews.length) return { rating: editorScore, reviewCount: 0, editorScore };
-  const rating = reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length;
-  return { rating, reviewCount: reviews.length, editorScore };
+  const localRating = reviews.length
+    ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length
+    : 0;
+  const rating = theme?.coloryScore ?? (reviews.length ? localRating : editorScore);
+  return {
+    rating,
+    reviewCount: reviews.length,
+    editorScore,
+    coloryScore: theme?.coloryScore,
+    coloryReviews: theme?.coloryReviews,
+  };
 }

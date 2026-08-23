@@ -97,7 +97,9 @@ export function cafeHits(cafeID: string): ThemeHit[] {
 
 export function compareHits(a: ThemeHit, b: ThemeHit): number {
   if (b.rating !== a.rating) return b.rating - a.rating;
-  if (b.reviewCount !== a.reviewCount) return b.reviewCount - a.reviewCount;
+  const aCrowd = a.coloryReviews ?? a.reviewCount;
+  const bCrowd = b.coloryReviews ?? b.reviewCount;
+  if (bCrowd !== aCrowd) return bCrowd - aCrowd;
   return a.theme.title.localeCompare(b.theme.title, "ko");
 }
 
@@ -105,8 +107,8 @@ export function hotHits(limit = 8): ThemeHit[] {
   return allHits()
     .slice()
     .sort((a, b) => {
-      const aScore = a.rating * 2 + a.reviewCount + (a.theme.featured ? 2 : 0);
-      const bScore = b.rating * 2 + b.reviewCount + (b.theme.featured ? 2 : 0);
+      const aScore = a.rating * 2 + Math.min((a.coloryReviews ?? 0) / 400, 8) + (a.theme.featured ? 2 : 0);
+      const bScore = b.rating * 2 + Math.min((b.coloryReviews ?? 0) / 400, 8) + (b.theme.featured ? 2 : 0);
       return bScore - aScore;
     })
     .slice(0, limit);

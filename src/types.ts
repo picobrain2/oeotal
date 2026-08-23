@@ -57,6 +57,8 @@ export interface Theme {
   featured?: boolean;
   newTheme?: boolean;
   editorScore: number;
+  coloryScore?: number;
+  coloryReviews?: number;
 }
 
 export interface Review {
@@ -78,6 +80,8 @@ export interface ThemeHit {
   rating: number;
   reviewCount: number;
   editorScore: number;
+  coloryScore?: number;
+  coloryReviews?: number;
 }
 
 export const REGIONS: Region[] = [

@@ -1,4 +1,5 @@
 import { posterURL } from "./poster";
+import { COLORY_CATALOGUE, ZAMFIT_HOME } from "./scores";
 import { addReview, deleteReview, reviewsForTheme, themeStats } from "./reviews";
 import { brandHits, cafeHits, featuredHits, hitForThemeID, hotHits, recommendHits, searchHits } from "./search";
 import {
@@ -95,14 +96,15 @@ function footerHTML(): string {
     <footer class="site-footer">
       <div class="shell">
         <p>오어탈은 방탈출 테마를 검색하고 평점·리뷰를 남기는 웹사이트입니다.</p>
-        <p>평점은 공개된 평가 분위기를 보고 정리한 편집 점수와, 여기서 남긴 리뷰 평균입니다. 다른 사이트 리뷰를 가져오지는 않습니다. 예약은 각 매장 공식 페이지에서 확인하세요.</p>
+        <p>공개 별점은 <a href="${COLORY_CATALOGUE}" target="_blank" rel="noreferrer">컬러리</a> 목록의 점수만 출처와 함께 적었습니다. 후기 본문은 가져오지 않습니다. 예약은 각 매장 공식 페이지에서 확인하세요.</p>
       </div>
     </footer>`;
 }
 
 function cardHTML(hit: ThemeHit): string {
-  const { theme, cafe, rating, reviewCount } = hit;
+  const { theme, cafe, rating, coloryScore, coloryReviews } = hit;
   const poster = posterURL(theme, cafe);
+  const source = coloryScore != null ? "컬러리" : "편집";
   return `
     <a class="card" href="${hrefFor({ name: "theme", id: theme.id })}">
       <img alt="${escapeHTML(theme.title)}" src="${poster}" />
@@ -111,8 +113,8 @@ function cardHTML(hit: ThemeHit): string {
         <p class="card-place">${escapeHTML(cafe.brand)} · ${escapeHTML(regionName(cafe.region))}</p>
         <div class="card-meta">
           ${rating ? `<span class="score">★ ${scoreText(rating)}</span>` : `<span>평점 없음</span>`}
+          <span class="card-reviews">${source}${coloryReviews ? ` ${coloryReviews}` : ""}</span>
           <span class="card-genre">${theme.genres.map(genreName).join(" · ")}</span>
-          ${reviewCount ? `<span class="card-reviews">리뷰 ${reviewCount}</span>` : `<span class="card-reviews">편집</span>`}
         </div>
       </div>
     </a>`;
@@ -229,6 +231,7 @@ function themeHTML(id: string): string {
   const { theme, cafe } = hit;
   const stats = themeStats(theme.id);
   const reviews = reviewsForTheme(theme.id);
+  const localAvg = reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0;
   const sameCafe = cafeHits(cafe.id).filter((item) => item.theme.id !== theme.id);
   const sameBrand = brandHits(cafe.brand).filter((item) => item.theme.id !== theme.id).slice(0, 6);
   const meta = [
@@ -251,8 +254,9 @@ function themeHTML(id: string): string {
             ${meta.map((item) => `<span class="pill">${escapeHTML(String(item))}</span>`).join("")}
           </div>
           <div class="ratings">
+            ${stats.coloryScore != null ? `<a class="badge" href="${COLORY_CATALOGUE}" target="_blank" rel="noreferrer"><small>컬러리</small><b>${scoreText(stats.coloryScore)}</b><small>${stats.coloryReviews ?? 0}개 리뷰</small></a>` : ""}
             <div class="badge"><small>편집 평점</small><b>${scoreText(stats.editorScore)}</b><small>오어탈</small></div>
-            ${stats.reviewCount ? `<div class="badge"><small>리뷰 평균</small><b>${scoreText(stats.rating)}</b><small>${stats.reviewCount}개</small></div>` : `<div class="badge"><small>리뷰 평균</small><b>-</b><small>아직 없음</small></div>`}
+            ${stats.reviewCount ? `<div class="badge"><small>오어탈 리뷰</small><b>${scoreText(localAvg)}</b><small>${stats.reviewCount}개</small></div>` : `<div class="badge"><small>오어탈 리뷰</small><b>-</b><small>아직 없음</small></div>`}
             <div class="badge"><small>난이도</small><b>${theme.difficulty}/10</b><small>카탈로그</small></div>
             <div class="badge"><small>공포도</small><b>${theme.horror}/10</b></div>
           </div>
@@ -262,6 +266,8 @@ function themeHTML(id: string): string {
           <p class="links-inline">
             <a href="${hrefFor({ name: "search", q: cafe.brand })}">${escapeHTML(cafe.brand)} 더 보기</a>
             <a href="${hrefFor({ name: "search", q: cafe.name })}">${escapeHTML(cafe.name)}</a>
+            <a href="${COLORY_CATALOGUE}" target="_blank" rel="noreferrer">컬러리 목록</a>
+            <a href="${ZAMFIT_HOME}" target="_blank" rel="noreferrer">잼핏에서 찾기</a>
           </p>
         </div>
       </div>
