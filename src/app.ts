@@ -1,0 +1,466 @@
+import { posterURL } from "./poster";
+import { addReview, deleteReview, reviewsForTheme, themeStats } from "./reviews";
+import { brandHits, cafeHits, featuredHits, hitForThemeID, hotHits, recommendHits, searchHits } from "./search";
+import {
+  FILTERS,
+  GENRES,
+  REGIONS,
+  genreName,
+  playerText,
+  regionName,
+  scoreText,
+  type GenreID,
+  type RegionID,
+  type Review,
+  type SearchFilter,
+  type ThemeHit,
+} from "./types";
+
+const app = document.querySelector<HTMLDivElement>("#app")!;
+
+type Page =
+  | { name: "home" }
+  | { name: "search"; q: string }
+  | { name: "theme"; id: string }
+  | { name: "recommend" };
+
+let page: Page = { name: "home" };
+let filter: SearchFilter = "all";
+let selectedRegion: RegionID | "all" = "all";
+let selectedGenre: GenreID | "all" = "all";
+let reviewError = "";
+let debounce: number | undefined;
+
+function escapeHTML(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function kakaoMapURL(queryText: string): string {
+  return `https://map.kakao.com/?q=${encodeURIComponent(queryText)}`;
+}
+
+function naverSearchURL(queryText: string): string {
+  return `https://search.naver.com/search.naver?query=${encodeURIComponent(queryText)}`;
+}
+
+function parseHash(): Page {
+  const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  const [head, ...rest] = raw.split("/").filter(Boolean);
+  if (!head) return { name: "home" };
+  if (head === "recommend") return { name: "recommend" };
+  if (head === "search") return { name: "search", q: rest.join("/") };
+  if (head === "t" && rest[0]) return { name: "theme", id: rest[0] };
+  return { name: "home" };
+}
+
+function hrefFor(next: Page): string {
+  if (next.name === "home") return "#/";
+  if (next.name === "recommend") return "#/recommend";
+  if (next.name === "search") return `#/search/${encodeURIComponent(next.q)}`;
+  return `#/t/${encodeURIComponent(next.id)}`;
+}
+
+function go(next: Page): void {
+  const href = hrefFor(next);
+  if (location.hash !== href) location.hash = href;
+  else {
+    page = next;
+    render();
+  }
+}
+
+function currentQuery(): string {
+  return page.name === "search" ? page.q : "";
+}
+
+function headerHTML(query: string): string {
+  return `
+    <header class="site-header">
+      <div class="shell header-row">
+        <a class="logo" href="#/">오어탈</a>
+        <nav class="nav">
+          <a href="#/" class="${page.name === "home" ? "on" : ""}">홈</a>
+          <a href="#/recommend" class="${page.name === "recommend" ? "on" : ""}">오늘 어디 탈출할까</a>
+        </nav>
+        <form class="header-search" id="header-search">
+          <input id="q" name="q" value="${escapeHTML(query)}" placeholder="테마 · 매장 · 브랜드 검색" />
+          <button class="primary" type="submit">검색</button>
+        </form>
+      </div>
+    </header>`;
+}
+
+function footerHTML(): string {
+  return `
+    <footer class="site-footer">
+      <div class="shell">
+        <p>오어탈은 방탈출 테마를 검색하고 평점·리뷰를 남기는 웹사이트입니다.</p>
+        <p>테마 정보는 직접 정리한 시드 카탈로그입니다. 폐관되거나 이전될 수 있어요. 예약은 매장에서 확인하세요.</p>
+      </div>
+    </footer>`;
+}
+
+function cardHTML(hit: ThemeHit): string {
+  const { theme, cafe, rating, reviewCount } = hit;
+  const poster = posterURL(theme, cafe);
+  return `
+    <a class="card" href="${hrefFor({ name: "theme", id: theme.id })}">
+      <img alt="${escapeHTML(theme.title)}" src="${poster}" />
+      <div class="card-body">
+        <h3>${escapeHTML(theme.title)}${theme.newTheme ? `<span class="pill new">신규</span>` : ""}</h3>
+        <p>${escapeHTML(cafe.brand)} · ${escapeHTML(regionName(cafe.region))}</p>
+        <div class="card-meta">
+          ${rating ? `<span class="score">★ ${scoreText(rating)}</span>` : `<span>리뷰 없음</span>`}
+          <span>${theme.genres.map(genreName).join(" · ")}</span>
+          ${reviewCount ? `<span>리뷰 ${reviewCount}</span>` : ""}
+        </div>
+      </div>
+    </a>`;
+}
+
+function cardGrid(hits: ThemeHit[], empty: string): string {
+  if (!hits.length) return `<p class="empty-line">${escapeHTML(empty)}</p>`;
+  return `<div class="grid">${hits.map(cardHTML).join("")}</div>`;
+}
+
+function homeHTML(): string {
+  const hot = hotHits(8);
+  const featured = featuredHits();
+  return `
+    <section class="hero">
+      <div class="shell">
+        <p class="eyebrow">방탈출 검색 · 평점 · 리뷰</p>
+        <h1>오늘 어디 탈출할까</h1>
+        <p class="lede">테마 이름, 매장, 브랜드로 찾고 난이도와 후기를 비교하세요.</p>
+        <form class="hero-search" id="hero-search">
+          <input name="q" placeholder="예: 제로, 강남, 마스터키" />
+          <button class="primary" type="submit">테마 찾기</button>
+        </form>
+        <div class="chip-row">
+          ${REGIONS.map((region) => `<a class="chip" href="${hrefFor({ name: "search", q: region.name })}">${escapeHTML(region.name)}</a>`).join("")}
+          ${GENRES.map((genre) => `<button type="button" class="chip" data-genre="${genre.id}">${escapeHTML(genre.name)}</button>`).join("")}
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="shell">
+        <div class="section-head">
+          <h2>지금 많이 찾는 테마</h2>
+          <a href="#/recommend">전체 보기</a>
+        </div>
+        ${cardGrid(hot, "아직 추천할 테마가 없습니다.")}
+      </div>
+    </section>
+    <section class="section">
+      <div class="shell">
+        <div class="section-head">
+          <h2>에디터 픽</h2>
+        </div>
+        ${cardGrid(featured, "아직 고른 테마가 없습니다.")}
+      </div>
+    </section>`;
+}
+
+function searchHTML(q: string): string {
+  const hits = q.trim() ? searchHits(q, filter) : [];
+  return `
+    <section class="page-head">
+      <div class="shell">
+        <p class="eyebrow">검색</p>
+        <h1>${q.trim() ? `‘${escapeHTML(q)}’ 결과` : "테마 검색"}</h1>
+        <p class="lede">${q.trim() ? `${hits.length}개 테마` : "테마, 매장, 브랜드를 입력해 보세요."}</p>
+        <div class="filters">
+          ${FILTERS.map((item) => (
+            `<button type="button" class="${item.id === filter ? "active" : ""}" data-filter="${item.id}">${item.name}</button>`
+          )).join("")}
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="shell">
+        ${cardGrid(hits, q.trim() ? "일치하는 테마가 없습니다. 테마명, 매장, 브랜드로 다시 검색해 보세요." : "검색어를 입력하면 결과가 여기에 나타납니다.")}
+      </div>
+    </section>`;
+}
+
+function meterHTML(label: string, value: number, klass: string): string {
+  const filled = Math.max(0, Math.min(10, Math.round(value)));
+  return `
+    <div class="meter ${klass}">
+      <div class="meter-label"><span>${escapeHTML(label)}</span><b>${filled}/10</b></div>
+      <div class="meter-bar">${Array.from({ length: 10 }, (_, index) => `<i class="${index < filled ? "on" : ""}"></i>`).join("")}</div>
+    </div>`;
+}
+
+function reviewCardHTML(review: Review): string {
+  const date = new Date(review.createdAt).toLocaleDateString("ko-KR");
+  return `
+    <article class="review-card">
+      <div class="review-head">
+        <div>
+          <b>${escapeHTML(review.author)}</b>
+          <span class="tag">${review.local ? "나의 리뷰" : "시드 리뷰"}</span>
+        </div>
+        <div class="review-meta">
+          ${review.escaped != null ? `<span>${review.escaped ? "탈출 성공" : "탈출 실패"}</span>` : ""}
+          <span class="score">★ ${review.rating}/10</span>
+        </div>
+      </div>
+      <p>${escapeHTML(review.content)}</p>
+      <div class="review-foot">
+        <small>${date}${review.feltDifficulty != null ? ` · 체감 난이도 ${review.feltDifficulty}/10` : ""}</small>
+        ${review.local ? `<button type="button" class="linkish" data-delete-review="${review.id}">삭제</button>` : ""}
+      </div>
+    </article>`;
+}
+
+function themeHTML(id: string): string {
+  const hit = hitForThemeID(id);
+  if (!hit) {
+    return `
+      <section class="page-head">
+        <div class="shell">
+          <h1>테마를 찾지 못했습니다</h1>
+          <p class="lede">주소가 잘못되었거나 카탈로그에 없는 테마입니다.</p>
+          <a class="primary" href="#/">홈으로</a>
+        </div>
+      </section>`;
+  }
+  const { theme, cafe } = hit;
+  const stats = themeStats(theme.id);
+  const reviews = reviewsForTheme(theme.id);
+  const sameCafe = cafeHits(cafe.id).filter((item) => item.theme.id !== theme.id);
+  const sameBrand = brandHits(cafe.brand).filter((item) => item.theme.id !== theme.id).slice(0, 6);
+  const meta = [
+    regionName(cafe.region),
+    cafe.brand,
+    playerText(theme),
+    `${theme.durationMin}분`,
+    theme.year,
+    ...theme.genres.map(genreName),
+  ].filter(Boolean);
+  return `
+    <section class="detail-hero">
+      <div class="shell detail-grid">
+        <img class="poster" alt="${escapeHTML(theme.title)}" src="${posterURL(theme, cafe)}" />
+        <div>
+          <p class="eyebrow">${escapeHTML(cafe.name)}</p>
+          <h1>${escapeHTML(theme.title)}</h1>
+          <div class="pills">
+            ${theme.newTheme ? `<span class="pill new">신규</span>` : ""}
+            ${meta.map((item) => `<span class="pill">${escapeHTML(String(item))}</span>`).join("")}
+          </div>
+          <div class="ratings">
+            ${stats.reviewCount ? `<div class="badge"><small>오어탈</small><b>${scoreText(stats.rating)}</b><small>${stats.reviewCount}개 리뷰</small></div>` : `<div class="badge"><small>오어탈</small><b>-</b><small>리뷰 없음</small></div>`}
+            <div class="badge"><small>난이도</small><b>${theme.difficulty}/10</b><small>카탈로그</small></div>
+            <div class="badge"><small>공포도</small><b>${theme.horror}/10</b></div>
+          </div>
+          ${meterHTML("난이도", theme.difficulty, "diff")}
+          ${meterHTML("공포도", theme.horror, "horror")}
+          ${meterHTML("활동성", theme.activity, "activity")}
+          <p class="links-inline">
+            <a href="${hrefFor({ name: "search", q: cafe.brand })}">${escapeHTML(cafe.brand)} 더 보기</a>
+            <a href="${hrefFor({ name: "search", q: cafe.name })}">${escapeHTML(cafe.name)}</a>
+          </p>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="shell split">
+        <div>
+          <h2>줄거리</h2>
+          <p>${escapeHTML(theme.synopsis)}</p>
+          <h2>어디서 탈출하나요</h2>
+          <p>${escapeHTML(cafe.address)} · ${escapeHTML(regionName(cafe.region))}</p>
+          <div class="actions">
+            <a class="ghost" href="${kakaoMapURL(cafe.mapQuery)}" target="_blank" rel="noreferrer">카카오맵</a>
+            <a class="ghost" href="${naverSearchURL(`${cafe.mapQuery} 예약`)}" target="_blank" rel="noreferrer">네이버에서 예약 검색</a>
+          </div>
+        </div>
+        <div>
+          <h2>리뷰 ${reviews.length ? `<small>${reviews.length}</small>` : ""}</h2>
+          ${reviews.length ? reviews.map(reviewCardHTML).join("") : `<p class="empty-line">아직 리뷰가 없습니다. 첫 평가를 남겨 보세요.</p>`}
+          <form class="review-form" id="review-form">
+            <h3>평가 남기기</h3>
+            <p class="hint">이 브라우저에만 저장됩니다.</p>
+            ${reviewError ? `<p class="hint warn">${escapeHTML(reviewError)}</p>` : ""}
+            <div class="row">
+              <input name="author" maxlength="20" placeholder="닉네임" required />
+              <select name="rating" required>
+                ${Array.from({ length: 10 }, (_, index) => {
+                  const value = 10 - index;
+                  return `<option value="${value}" ${value === 8 ? "selected" : ""}>${value}점</option>`;
+                }).join("")}
+              </select>
+              <select name="escaped">
+                <option value="yes">탈출 성공</option>
+                <option value="no">탈출 실패</option>
+                <option value="">성공 여부 생략</option>
+              </select>
+            </div>
+            <textarea name="content" rows="4" maxlength="500" placeholder="스포일러는 살짝만, 체감과 추천 포인트를 적어 주세요." required></textarea>
+            <button class="primary" type="submit">리뷰 등록</button>
+          </form>
+        </div>
+      </div>
+    </section>
+    ${sameCafe.length ? `
+    <section class="section">
+      <div class="shell">
+        <div class="section-head"><h2>같은 매장</h2></div>
+        ${cardGrid(sameCafe, "")}
+      </div>
+    </section>` : ""}
+    ${sameBrand.length ? `
+    <section class="section">
+      <div class="shell">
+        <div class="section-head"><h2>같은 브랜드</h2></div>
+        ${cardGrid(sameBrand, "")}
+      </div>
+    </section>` : ""}`;
+}
+
+function recommendHTML(): string {
+  const list = recommendHits(selectedRegion, selectedGenre);
+  const regionLabel = selectedRegion === "all" ? "전체 지역" : regionName(selectedRegion);
+  const genreLabel = selectedGenre === "all" ? "모든 장르" : genreName(selectedGenre);
+  return `
+    <section class="page-head">
+      <div class="shell">
+        <p class="eyebrow">추천</p>
+        <h1>오늘 어디 탈출할까</h1>
+        <p class="lede">${escapeHTML(regionLabel)} · ${escapeHTML(genreLabel)} · 평점과 리뷰 수 순</p>
+        <div class="filters">
+          <button type="button" class="${selectedRegion === "all" ? "active" : ""}" data-region="all">전체</button>
+          ${REGIONS.map((region) => (
+            `<button type="button" class="${selectedRegion === region.id ? "active" : ""}" data-region="${region.id}">${escapeHTML(region.name)}</button>`
+          )).join("")}
+        </div>
+        <div class="filters">
+          <button type="button" class="${selectedGenre === "all" ? "active" : ""}" data-genre="all">전체</button>
+          ${GENRES.map((genre) => (
+            `<button type="button" class="${selectedGenre === genre.id ? "active" : ""}" data-genre="${genre.id}">${escapeHTML(genre.name)}</button>`
+          )).join("")}
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="shell">
+        ${cardGrid(list, "이 조건에 맞는 테마가 없습니다.")}
+      </div>
+    </section>`;
+}
+
+function pageHTML(): string {
+  if (page.name === "search") return searchHTML(page.q);
+  if (page.name === "theme") return themeHTML(page.id);
+  if (page.name === "recommend") return recommendHTML();
+  return homeHTML();
+}
+
+function bindSearchForm(form: HTMLFormElement | null): void {
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const q = String(data.get("q") ?? "").trim();
+    if (!q) {
+      go({ name: "home" });
+      return;
+    }
+    go({ name: "search", q });
+  });
+}
+
+function bind(): void {
+  bindSearchForm(app.querySelector("#header-search"));
+  bindSearchForm(app.querySelector("#hero-search"));
+
+  const headerInput = app.querySelector<HTMLInputElement>("#q");
+  headerInput?.addEventListener("input", () => {
+    window.clearTimeout(debounce);
+    const value = headerInput.value.trim();
+    debounce = window.setTimeout(() => {
+      if (!value) return;
+      if (page.name === "search") go({ name: "search", q: value });
+    }, 220);
+  });
+
+  app.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach((button) => {
+    button.onclick = () => {
+      filter = (button.dataset.filter as SearchFilter) ?? "all";
+      render();
+    };
+  });
+  app.querySelectorAll<HTMLButtonElement>("[data-region]").forEach((button) => {
+    button.onclick = () => {
+      selectedRegion = (button.dataset.region as RegionID | "all") ?? "all";
+      if (page.name !== "recommend") go({ name: "recommend" });
+      else render();
+    };
+  });
+  app.querySelectorAll<HTMLButtonElement>("[data-genre]").forEach((button) => {
+    button.onclick = () => {
+      selectedGenre = (button.dataset.genre as GenreID | "all") ?? "all";
+      if (page.name !== "recommend") go({ name: "recommend" });
+      else render();
+    };
+  });
+  app.querySelectorAll<HTMLButtonElement>("[data-delete-review]").forEach((button) => {
+    button.onclick = () => {
+      deleteReview(button.dataset.deleteReview ?? "");
+      render();
+    };
+  });
+
+  const form = app.querySelector<HTMLFormElement>("#review-form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (page.name !== "theme") return;
+    const data = new FormData(form);
+    const author = String(data.get("author") ?? "").trim();
+    const content = String(data.get("content") ?? "").trim();
+    const rating = Number(data.get("rating"));
+    const escapedRaw = String(data.get("escaped") ?? "");
+    if (author.length < 1 || content.length < 8) {
+      reviewError = "닉네임과 8자 이상의 리뷰를 입력해 주세요.";
+      render();
+      return;
+    }
+    addReview({
+      themeID: page.id,
+      author,
+      content,
+      rating: Number.isFinite(rating) ? rating : 8,
+      escaped: escapedRaw === "yes" ? true : escapedRaw === "no" ? false : undefined,
+    });
+    reviewError = "";
+    render();
+  });
+}
+
+export function render(): void {
+  page = parseHash();
+  const query = currentQuery();
+  document.title = page.name === "theme"
+    ? `${hitForThemeID(page.id)?.theme.title ?? "테마"} · 오어탈`
+    : page.name === "search"
+      ? `${page.q || "검색"} · 오어탈`
+      : page.name === "recommend"
+        ? "오늘 어디 탈출할까 · 오어탈"
+        : "오어탈";
+  app.innerHTML = `
+    ${headerHTML(query)}
+    <main>${pageHTML()}</main>
+    ${footerHTML()}
+  `;
+  bind();
+}
+
+window.addEventListener("hashchange", () => {
+  reviewError = "";
+  render();
+});
