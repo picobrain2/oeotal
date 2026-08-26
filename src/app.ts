@@ -1,3 +1,4 @@
+import { catalogStats } from "./catalog-stats";
 import { posterURL } from "./poster";
 import { COLORY_CATALOGUE, ZAMFIT_HOME, coloryThemeURL } from "./scores";
 import { addReview, deleteReview, reviewsForTheme, themeStats } from "./reviews";
@@ -23,7 +24,8 @@ type Page =
   | { name: "home" }
   | { name: "search"; q: string }
   | { name: "theme"; id: string }
-  | { name: "recommend" };
+  | { name: "recommend" }
+  | { name: "stats" };
 
 let page: Page = { name: "home" };
 let filter: SearchFilter = "all";
@@ -49,6 +51,7 @@ function parseHash(): Page {
   const [head, ...rest] = raw.split("/").filter(Boolean);
   if (!head) return { name: "home" };
   if (head === "recommend") return { name: "recommend" };
+  if (head === "stats") return { name: "stats" };
   if (head === "search") return { name: "search", q: rest.join("/") };
   if (head === "t" && rest[0]) return { name: "theme", id: rest[0] };
   return { name: "home" };
@@ -57,6 +60,7 @@ function parseHash(): Page {
 function hrefFor(next: Page): string {
   if (next.name === "home") return "#/";
   if (next.name === "recommend") return "#/recommend";
+  if (next.name === "stats") return "#/stats";
   if (next.name === "search") return `#/search/${encodeURIComponent(next.q)}`;
   return `#/t/${encodeURIComponent(next.id)}`;
 }
@@ -82,6 +86,7 @@ function headerHTML(query: string): string {
         <nav class="nav">
           <a href="#/" class="${page.name === "home" ? "on" : ""}">홈</a>
           <a href="#/recommend" class="${page.name === "recommend" ? "on" : ""}">오늘 어디 탈출할까</a>
+          <a href="#/stats" class="${page.name === "stats" ? "on" : ""}">현황</a>
         </nav>
         <form class="header-search" id="header-search">
           <input id="q" name="q" value="${escapeHTML(query)}" placeholder="ALIVE, 오시리스, 홍대, 제로월드" />
@@ -128,12 +133,14 @@ function cardGrid(hits: ThemeHit[], empty: string): string {
 function homeHTML(): string {
   const hot = hotHits(8);
   const featured = featuredHits();
+  const stats = catalogStats();
   return `
     <section class="hero">
       <div class="shell">
         <p class="eyebrow">방탈출 검색 · 평점 · 리뷰</p>
         <h1>오늘 어디 탈출할까</h1>
         <p class="lede">제로월드, 키이스케이프, 서울이스케이프룸, 넥스트에디션, 지구별까지 테마를 검색하세요.</p>
+        <p class="catalog-summary"><a href="${hrefFor({ name: "stats" })}">오어탈 카탈로그 ${stats.themes}테마 · ${stats.cafes}매장 · ${stats.brands}브랜드</a></p>
         <form class="hero-search" id="hero-search">
           <input name="q" placeholder="예: 오시리스, 삐릿-뽀, 후레쉬망고, 홍대" />
           <button class="primary" type="submit">테마 찾기</button>
@@ -329,6 +336,72 @@ function themeHTML(id: string): string {
     </section>` : ""}`;
 }
 
+function statsHTML(): string {
+  const stats = catalogStats();
+  return `
+    <section class="page-head">
+      <div class="shell">
+        <p class="eyebrow">카탈로그</p>
+        <h1>오어탈 현황</h1>
+        <p class="lede">지금 검색·평점을 볼 수 있는 테마와 매장 수입니다. 전국 전체 목록은 <a href="${COLORY_CATALOGUE}" target="_blank" rel="noreferrer">컬러리</a>에서 확인하세요.</p>
+        <div class="stat-grid">
+          <div class="stat-card"><small>테마</small><b>${stats.themes}</b></div>
+          <div class="stat-card"><small>매장</small><b>${stats.cafes}</b></div>
+          <div class="stat-card"><small>브랜드</small><b>${stats.brands}</b></div>
+          <div class="stat-card"><small>컬러리 점수</small><b>${stats.coloryScores}</b></div>
+          <div class="stat-card"><small>에디터 픽</small><b>${stats.featured}</b></div>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="shell split">
+        <div>
+          <h2>지역별</h2>
+          <table class="stats-table">
+            <thead><tr><th>지역</th><th>테마</th><th>매장</th></tr></thead>
+            <tbody>
+              ${stats.regions.map((item) => `
+                <tr>
+                  <td><a href="${hrefFor({ name: "search", q: item.name })}">${escapeHTML(item.name)}</a></td>
+                  <td>${item.themes}</td>
+                  <td>${item.cafes}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h2>장르별</h2>
+          <table class="stats-table">
+            <thead><tr><th>장르</th><th>테마</th></tr></thead>
+            <tbody>
+              ${stats.genres.map((item) => `
+                <tr>
+                  <td>${escapeHTML(item.name)}</td>
+                  <td>${item.themes}</td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="shell">
+        <div class="section-head"><h2>브랜드별</h2></div>
+        <table class="stats-table wide">
+          <thead><tr><th>브랜드</th><th>테마</th><th>매장</th></tr></thead>
+          <tbody>
+            ${stats.topBrands.map((item) => `
+              <tr>
+                <td><a href="${hrefFor({ name: "search", q: item.brand })}">${escapeHTML(item.brand)}</a></td>
+                <td>${item.themes}</td>
+                <td>${item.cafes}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>`;
+}
+
 function recommendHTML(): string {
   const list = recommendHits(selectedRegion, selectedGenre);
   const regionLabel = selectedRegion === "all" ? "전체 지역" : regionName(selectedRegion);
@@ -364,6 +437,7 @@ function pageHTML(): string {
   if (page.name === "search") return searchHTML(page.q);
   if (page.name === "theme") return themeHTML(page.id);
   if (page.name === "recommend") return recommendHTML();
+  if (page.name === "stats") return statsHTML();
   return homeHTML();
 }
 
